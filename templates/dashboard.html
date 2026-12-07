@@ -1,0 +1,222 @@
+
+{% extends "base.html" %}
+
+{% block title %}Dashboard · PeopleDesk{% endblock %}
+
+{% block content %}
+
+<div class="page-heading">
+    <div>
+        <p class="eyebrow">PEOPLEDESK / OVERVIEW</p>
+        <h1>Welcome, {{ session.get('username')|title }} 👋</h1>
+        <p class="muted">Manage employee information and get quick HR support.</p>
+    </div>
+
+    {% if session.get('role') == 'admin' %}
+    <a class="btn" href="{{ url_for('add_employee') }}">
+        + Add Employee
+    </a>
+    {% endif %}
+</div>
+
+<!-- Statistics -->
+<div class="stat-grid">
+
+    <div class="stat-card">
+        <span>Total Employees</span>
+        <strong>{{ total }}</strong>
+        <small>Visible employee records</small>
+    </div>
+
+    <div class="stat-card">
+        <span>Account Role</span>
+        <strong>{{ session.get('role')|title }}</strong>
+        <small>Your access level</small>
+    </div>
+
+    <div class="stat-card">
+        <span>Account Status</span>
+        <strong>Active</strong>
+        <small>Currently logged in</small>
+    </div>
+
+</div>
+
+<!-- Employee Records -->
+<section class="panel">
+
+    <div class="section-heading">
+        <div>
+            <p class="eyebrow">EMPLOYEE MANAGEMENT</p>
+            <h2>Employee Records</h2>
+        </div>
+
+        {% if session.get('role') == 'employee' %}
+        <span class="muted small">Your personal record</span>
+        {% endif %}
+    </div>
+
+    {% if session.get('role') == 'admin' %}
+    <div class="search-box">
+        <input
+            type="text"
+            id="employeeSearch"
+            placeholder="🔍 Search employees by name, email or department..."
+        >
+    </div>
+    {% endif %}
+
+    <div class="table-wrap">
+        <table id="employeeTable">
+
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Employee</th>
+                    <th>Email</th>
+                    <th>Department</th>
+                    <th>Salary</th>
+                    <th>Leave Balance</th>
+
+                    {% if session.get('role') == 'admin' %}
+                    <th>Actions</th>
+                    {% endif %}
+                </tr>
+            </thead>
+
+            <tbody id="employeeList">
+
+                {% for e in employees %}
+
+                <tr>
+                    <td>#{{ e.id }}</td>
+
+                    <td>
+                        <strong>{{ e.name }}</strong>
+                    </td>
+
+                    <td>{{ e.email }}</td>
+
+                    <td>
+                        <span class="department-badge">
+                            {{ e.department }}
+                        </span>
+                    </td>
+
+                    <td>₹{{ "%.2f"|format(e.salary|float) }}</td>
+
+                    <td>{{ e.leave_balance }} days</td>
+
+                    {% if session.get('role') == 'admin' %}
+                    <td class="actions">
+
+                        <a class="edit-btn"
+                           href="{{ url_for('edit_employee', employee_id=e.id) }}">
+                           Edit
+                        </a>
+
+                        <form
+                            method="post"
+                            action="{{ url_for('delete_employee', employee_id=e.id) }}"
+                            onsubmit="return confirm('Are you sure you want to delete this employee?')">
+
+                            <button class="link-danger" type="submit">
+                                Delete
+                            </button>
+
+                        </form>
+
+                    </td>
+                    {% endif %}
+
+                </tr>
+
+                {% else %}
+
+                <tr>
+                    <td colspan="7" class="empty">
+                        No employee records found.
+                    </td>
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+    </div>
+
+</section>
+
+<!-- HR Chatbot -->
+<section class="panel chatbot-panel">
+
+    <div>
+        <p class="eyebrow">SMART HR ASSISTANT</p>
+        <h2>How can I help you today? 🤖</h2>
+        <p class="muted">
+            Ask questions about leave, salary, attendance or holidays.
+        </p>
+    </div>
+
+    <div id="chat-messages" class="chat-messages" aria-live="polite">
+        <div class="bot-message">
+            Hello {{ session.get('username') }}! 👋
+            Welcome to PeopleDesk HR Support. How can I help you?
+        </div>
+    </div>
+
+    <form id="chat-form" class="chat-form">
+
+        <input
+            id="chat-input"
+            autocomplete="off"
+            placeholder="Ask your HR question..."
+            required
+        >
+
+        <button class="btn" type="submit">
+            Send ➤
+        </button>
+
+    </form>
+
+    <p class="hint">
+        This is a rule-based demo chatbot, not an official company HR service.
+    </p>
+
+</section>
+
+{% endblock %}
+
+{% block scripts %}
+
+<script src="{{ url_for('static', filename='chat.js') }}"></script>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const searchInput = document.getElementById("employeeSearch");
+    const tableRows = document.querySelectorAll("#employeeList tr");
+
+    if (searchInput) {
+        searchInput.addEventListener("input", function () {
+
+            const searchValue = this.value.toLowerCase();
+
+            tableRows.forEach(function (row) {
+
+                const rowText = row.textContent.toLowerCase();
+
+                row.style.display =
+                    rowText.includes(searchValue) ? "" : "none";
+
+            });
+
+        });
+    }
+
+});
+</script>
+
+{% endblock %}
